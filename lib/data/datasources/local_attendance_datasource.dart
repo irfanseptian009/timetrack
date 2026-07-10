@@ -10,6 +10,10 @@ class LocalAttendanceDataSource {
     await _storageService.attendanceBox.put(record.id, record.toMap());
   }
 
+  Future<void> deleteRecord(String id) async {
+    await _storageService.attendanceBox.delete(id);
+  }
+
   AttendanceRecord? getById(String id) {
     final value = _storageService.attendanceBox.get(id);
     if (value is! Map) return null;

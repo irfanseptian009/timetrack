@@ -10,6 +10,10 @@ class LocalWorkPhotoDataSource {
     await _storageService.workPhotosBox.put(record.id, record.toMap());
   }
 
+  Future<void> delete(String id) async {
+    await _storageService.workPhotosBox.delete(id);
+  }
+
   List<WorkPhotoRecord> getAll() {
     final items = _storageService.workPhotosBox.values
         .whereType<Map>()

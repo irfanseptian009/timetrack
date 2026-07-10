@@ -32,6 +32,8 @@ migrate_working_dir/
 .pub/
 /build/
 /coverage/
+/android/build/
+/android/app/build/
 
 # Symbolication related
 app.*.symbols
@@ -43,3 +45,10 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Signing secrets — never commit the release keystore or its credentials
+/android/key.properties
+/android/**/*.jks
+/android/**/*.keystore
+*.jks
+*.keystore

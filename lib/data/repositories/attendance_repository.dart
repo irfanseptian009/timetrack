@@ -12,6 +12,8 @@ class AttendanceRepository {
 
   Future<void> saveRecord(AttendanceRecord record) => _local.saveRecord(record);
 
+  Future<void> deleteRecord(String id) => _local.deleteRecord(id);
+
   List<AttendanceRecord> getAllRecords() => _local.getAllRecords();
 
   AttendanceRecord? getActiveRecord() => _local.getActiveRecord();

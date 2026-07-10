@@ -7,6 +7,8 @@ class PhotoState {
     required this.search,
     required this.selectedProject,
     required this.selectedClient,
+    required this.selectionMode,
+    required this.selectedIds,
     this.error,
   });
 
@@ -15,7 +17,14 @@ class PhotoState {
   final String search;
   final String? selectedProject;
   final String? selectedClient;
+  final bool selectionMode;
+  final Set<String> selectedIds;
   final String? error;
+
+  List<WorkPhotoRecord> get selectedItems {
+    if (selectedIds.isEmpty) return const [];
+    return items.where((item) => selectedIds.contains(item.id)).toList();
+  }
 
   List<String> get projectSuggestions {
     final values = <String>{};
@@ -34,6 +43,19 @@ class PhotoState {
       final client = item.clientName?.trim();
       if (client != null && client.isNotEmpty) {
         values.add(client);
+      }
+    }
+    return values.toList()..sort();
+  }
+
+  List<String> get tagSuggestions {
+    final values = <String>{};
+    for (final item in items) {
+      for (final tag in item.tags) {
+        final cleaned = tag.trim();
+        if (cleaned.isNotEmpty) {
+          values.add(cleaned);
+        }
       }
     }
     return values.toList()..sort();
@@ -60,6 +82,8 @@ class PhotoState {
     String? search,
     String? selectedProject,
     String? selectedClient,
+    bool? selectionMode,
+    Set<String>? selectedIds,
     String? error,
   }) {
     return PhotoState(
@@ -68,6 +92,8 @@ class PhotoState {
       search: search ?? this.search,
       selectedProject: selectedProject ?? this.selectedProject,
       selectedClient: selectedClient ?? this.selectedClient,
+      selectionMode: selectionMode ?? this.selectionMode,
+      selectedIds: selectedIds ?? this.selectedIds,
       error: error,
     );
   }
@@ -79,6 +105,8 @@ class PhotoState {
       search: '',
       selectedProject: null,
       selectedClient: null,
+      selectionMode: false,
+      selectedIds: {},
     );
   }
 }

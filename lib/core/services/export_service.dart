@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:archive/archive.dart';
+import 'package:archive/archive_io.dart';
 import 'package:csv/csv.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
@@ -7,6 +9,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
 
 import '../../data/models/attendance_record.dart';
+import '../../data/models/work_photo_record.dart';
 
 class ExportService {
   Future<String> exportCsv({
@@ -104,5 +107,155 @@ class ExportService {
     await SharePlus.instance.share(
       ShareParams(files: [XFile(filePath)]),
     );
+  }
+
+  Future<String> exportPhotoPdf({
+    required List<WorkPhotoRecord> records,
+  }) async {
+    final document = pw.Document();
+
+    for (final record in records) {
+      final file = File(record.imagePath);
+      if (!file.existsSync()) continue;
+      final bytes = await file.readAsBytes();
+      final image = pw.MemoryImage(bytes);
+
+      document.addPage(
+        pw.Page(
+          pageFormat: PdfPageFormat.a4,
+          build: (context) {
+            return pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Text(
+                  record.projectName ?? 'Tanpa proyek',
+                  style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold),
+                ),
+                if (record.clientName != null)
+                  pw.Text('Klien: ${record.clientName}'),
+                pw.SizedBox(height: 6),
+                pw.Text('Waktu: ${record.capturedAtUtc.toLocal()}'),
+                pw.Text('Lokasi: ${record.placeName}'),
+                pw.Text('Koordinat: ${record.latitude}, ${record.longitude}'),
+                if (record.note != null) ...[
+                  pw.SizedBox(height: 6),
+                  pw.Text('Catatan: ${record.note}'),
+                ],
+                pw.SizedBox(height: 12),
+                pw.Expanded(child: pw.Image(image, fit: pw.BoxFit.contain)),
+              ],
+            );
+          },
+        ),
+      );
+    }
+
+    final output = await document.save();
+    final directory = await getTemporaryDirectory();
+    final filename = 'timetrack_jobphoto_${DateTime.now().millisecondsSinceEpoch}.pdf';
+    final pdfFile = File('${directory.path}/$filename');
+    await pdfFile.writeAsBytes(output, flush: true);
+    return pdfFile.path;
+  }
+
+  Future<String> exportPhotoZip({
+    required List<WorkPhotoRecord> records,
+  }) async {
+    final archive = Archive();
+    for (final record in records) {
+      final file = File(record.imagePath);
+      if (!file.existsSync()) continue;
+      final bytes = await file.readAsBytes();
+      final filename = record.imagePath.split('/').last;
+      archive.addFile(ArchiveFile(filename, bytes.length, bytes));
+    }
+
+    final zipData = ZipEncoder().encode(archive);
+
+    final directory = await getTemporaryDirectory();
+    final filename = 'timetrack_jobphoto_${DateTime.now().millisecondsSinceEpoch}.zip';
+    final zipFile = File('${directory.path}/$filename');
+    await zipFile.writeAsBytes(zipData, flush: true);
+    return zipFile.path;
+  }
+
+  Future<String> exportProjectReportPdf({
+    required String projectName,
+    required List<WorkPhotoRecord> records,
+  }) async {
+    final document = pw.Document();
+
+    document.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat.a4,
+        build: (context) {
+          return pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Text(
+                'TimeTrack Pro - Project Report',
+                style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold),
+              ),
+              pw.SizedBox(height: 6),
+              pw.Text('Project: $projectName'),
+              pw.Text('Total photos: ${records.length}'),
+              pw.Text('Generated: ${DateTime.now().toIso8601String()}'),
+              pw.SizedBox(height: 12),
+              pw.Divider(),
+              pw.Text(
+                'Summary',
+                style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
+              ),
+              pw.SizedBox(height: 6),
+              pw.Text(
+                'Locations: ${records.map((e) => e.placeName).toSet().length}',
+              ),
+              pw.Text(
+                'Clients: ${records.map((e) => e.clientName).whereType<String>().toSet().length}',
+              ),
+            ],
+          );
+        },
+      ),
+    );
+
+    for (final record in records) {
+      final file = File(record.imagePath);
+      if (!file.existsSync()) continue;
+      final bytes = await file.readAsBytes();
+      final image = pw.MemoryImage(bytes);
+
+      document.addPage(
+        pw.Page(
+          pageFormat: PdfPageFormat.a4,
+          build: (context) {
+            return pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Text(
+                  record.projectName ?? 'Tanpa proyek',
+                  style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
+                ),
+                if (record.clientName != null)
+                  pw.Text('Client: ${record.clientName}'),
+                pw.Text('Time: ${record.capturedAtUtc.toLocal()}'),
+                pw.Text('Location: ${record.placeName}'),
+                if (record.note != null) pw.Text('Note: ${record.note}'),
+                pw.SizedBox(height: 10),
+                pw.Expanded(child: pw.Image(image, fit: pw.BoxFit.contain)),
+              ],
+            );
+          },
+        ),
+      );
+    }
+
+    final output = await document.save();
+    final directory = await getTemporaryDirectory();
+    final filename =
+        'timetrack_project_${projectName.replaceAll(' ', '_')}_${DateTime.now().millisecondsSinceEpoch}.pdf';
+    final pdfFile = File('${directory.path}/$filename');
+    await pdfFile.writeAsBytes(output, flush: true);
+    return pdfFile.path;
   }
 }

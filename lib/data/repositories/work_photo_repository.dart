@@ -8,5 +8,7 @@ class WorkPhotoRepository {
 
   Future<void> save(WorkPhotoRecord record) => _local.save(record);
 
+  Future<void> delete(String id) => _local.delete(id);
+
   List<WorkPhotoRecord> getAll() => _local.getAll();
 }

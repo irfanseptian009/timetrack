@@ -11,10 +11,13 @@ import '../../features/attendance/attendance_state.dart';
 import '../../features/auth/auth_controller.dart';
 import '../../features/photos/photo_controller.dart';
 import '../../features/photos/photo_state.dart';
+import '../../features/profile/profile_controller.dart';
 import '../../features/settings/settings_controller.dart';
 import '../../features/sync/sync_controller.dart';
 import '../../features/sync/sync_state.dart';
+import '../i18n/app_strings.dart';
 import '../services/ad_service.dart';
+import '../services/backup_service.dart';
 import '../services/export_service.dart';
 import '../services/location_service.dart';
 import '../services/notification_service.dart';
@@ -39,6 +42,10 @@ final adServiceProvider = Provider<AdService>((ref) {
 
 final exportServiceProvider = Provider<ExportService>((ref) {
   return ExportService();
+});
+
+final backupServiceProvider = Provider<BackupService>((ref) {
+  return BackupService(ref.watch(storageServiceProvider));
 });
 
 final syncAuditServiceProvider = Provider<SyncAuditService>((ref) {
@@ -99,6 +106,19 @@ final settingsControllerProvider =
     StateNotifierProvider<SettingsController, SettingsState>((ref) {
       return SettingsController(ref);
     });
+
+final profileControllerProvider =
+    StateNotifierProvider<ProfileController, ProfileState>((ref) {
+      return ProfileController(ref);
+    });
+
+/// Localized strings derived from the current language setting.
+final stringsProvider = Provider<AppStrings>((ref) {
+  final lang = ref.watch(
+    settingsControllerProvider.select((settings) => settings.language),
+  );
+  return AppStrings(lang);
+});
 
 final syncControllerProvider = StateNotifierProvider<SyncController, SyncState>((
   ref,

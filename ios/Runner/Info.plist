@@ -24,6 +24,9 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<!-- TODO: replace with your real AdMob App ID before enabling ads
+	     (AdService.adsEnabled in lib/core/services/ad_service.dart). This is
+	     still Google's public sample/test App ID. -->
 	<key>GADApplicationIdentifier</key>
 	<string>ca-app-pub-3940256099942544~1458002511</string>
 	<key>LSRequiresIPhoneOS</key>
